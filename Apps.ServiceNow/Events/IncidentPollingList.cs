@@ -3,6 +3,7 @@ using Apps.ServiceNow.Models.Dtos;
 using Apps.ServiceNow.Models.Polling;
 using Apps.ServiceNow.Models.Responses;
 using Apps.ServiceNow.Utils;
+using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Polling;
 
@@ -13,13 +14,13 @@ public class IncidentPollingList(InvocationContext invocationContext) : Invocabl
 {
     private const string IncidentFields = TableFields.Incident;
 
-    [PollingEvent("On new incidents",
-        Description = "Triggered on an interval and outputs incidents opened since the previous poll.")]
-    public async Task<PollingEventResponse<PollingMemory, IncidentsEventResponse>> OnNewIncidents(
+    [PollingEvent("On new incident",
+        Description = "Triggered on an interval for incidents opened since the previous poll. Each incident starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<PollingMemory, List<IncidentResponse>>> OnNewIncidents(
         PollingEventRequest<PollingMemory> request)
     {
         if (request.Memory?.LastPollingTime is null)
-            return PollingBaseline.Create<IncidentsEventResponse>();
+            return PollingBaseline.Create<List<IncidentResponse>>();
 
         var since = ServiceNowDate.ToUtc(request.Memory.LastPollingTime.Value);
 
@@ -32,23 +33,21 @@ public class IncidentPollingList(InvocationContext invocationContext) : Invocabl
         var dtos = await Client.SearchTableAsync<IncidentDto>(ApiEndpoints.IncidentTable, query);
         var incidents = dtos.Select(x => new IncidentResponse(x)).ToList();
 
-        return new PollingEventResponse<PollingMemory, IncidentsEventResponse>
+        return new PollingEventResponse<PollingMemory, List<IncidentResponse>>
         {
             FlyBird = incidents.Count > 0,
             Memory = new PollingMemory { LastPollingTime = DateTime.UtcNow },
-            Result = incidents.Count > 0
-                ? new IncidentsEventResponse { Incidents = incidents, TotalCount = incidents.Count }
-                : null
+            Result = incidents.Count > 0 ? incidents : null
         };
     }
 
     [PollingEvent("On new incident comment",
-        Description = "Triggered on an interval and outputs customer-visible incident comments added since the previous poll.")]
-    public async Task<PollingEventResponse<PollingMemory, IncidentCommentsEventResponse>> OnNewIncidentComment(
+        Description = "Triggered on an interval for customer-visible incident comments added since the previous poll. Each comment starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<PollingMemory, List<IncidentCommentEventItem>>> OnNewIncidentComment(
         PollingEventRequest<PollingMemory> request)
     {
         if (request.Memory?.LastPollingTime is null)
-            return PollingBaseline.Create<IncidentCommentsEventResponse>();
+            return PollingBaseline.Create<List<IncidentCommentEventItem>>();
 
         var since = ServiceNowDate.ToUtc(request.Memory.LastPollingTime.Value);
 
@@ -62,13 +61,11 @@ public class IncidentPollingList(InvocationContext invocationContext) : Invocabl
         var entries = await Client.SearchTableAsync<JournalEntryDto>(ApiEndpoints.JournalTable, query);
         var comments = entries.Select(x => new IncidentCommentEventItem(x)).ToList();
 
-        return new PollingEventResponse<PollingMemory, IncidentCommentsEventResponse>
+        return new PollingEventResponse<PollingMemory, List<IncidentCommentEventItem>>
         {
             FlyBird = comments.Count > 0,
             Memory = new PollingMemory { LastPollingTime = DateTime.UtcNow },
-            Result = comments.Count > 0
-                ? new IncidentCommentsEventResponse { Comments = comments, TotalCount = comments.Count }
-                : null
+            Result = comments.Count > 0 ? comments : null
         };
     }
 }

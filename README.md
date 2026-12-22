@@ -112,14 +112,16 @@ each with **Type** `record` and **Requires role** `u_blackbird_integration`:
 
 ## Events
 
+Each item starts its own flight. For example, if three articles were updated since the previous poll, three flights start, one per article.
+
 ### Articles
 
-- **On articles created or updated** — Triggers for knowledge articles created or updated since the previous poll. Optional filters: article ID (watch a single article), language, and knowledge bases. Each returned article is tagged as *created* or *updated*.
-- **On articles status changed** — Triggers when an article's workflow state (draft, review, published, retired) changes. Optional filters: article ID, language, knowledge bases, and status (only trigger when the article changes *into* one of the selected states). Reports the previous and new state.
+- **On article created or updated** — Triggers for knowledge articles created or updated since the previous poll. Optional filters: article ID (watch a single article), language, and knowledge bases. Each article is tagged as *created* or *updated*.
+- **On article status changed** — Triggers when an article's workflow state (draft, review, published, retired) changes. Optional filters: article ID, language, knowledge bases, and status (only trigger when the article changes *into* one of the selected states). Reports the previous and new state.
 
 ### Incidents
 
-- **On new incidents** — Triggers for incidents opened since the previous poll.
+- **On new incident** — Triggers for incidents opened since the previous poll.
 - **On new incident comment** — Triggers for customer-visible incident comments added since the previous poll, each with the incident it belongs to. New comments are read in a single query across all incidents, so cost does not grow with the number of incidents.
 
 ## Feedback

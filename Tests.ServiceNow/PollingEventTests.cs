@@ -35,13 +35,13 @@ public class PollingEventTests : TestBase
         var result = await ArticleEvents.OnArticlesCreatedOrUpdated(
             WithMemory(since), new ArticleCreatedOrUpdatedFilter());
 
-        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.TotalCount ?? 0}");
+        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.Count ?? 0}");
         Assert.IsNotNull(result.Memory?.LastPollingTime);
         if (result.FlyBird)
         {
             Assert.IsNotNull(result.Result);
-            Assert.IsTrue(result.Result!.Items.Count > 0);
-            foreach (var a in result.Result.Items.Take(5))
+            Assert.IsTrue(result.Result!.Count > 0);
+            foreach (var a in result.Result.Take(5))
                 Console.WriteLine($"[{a.EventType}] {a.Number}: {a.Title} ({a.State})");
         }
     }
@@ -75,10 +75,10 @@ public class PollingEventTests : TestBase
             new PollingEventRequest<ArticleStatePollingMemory> { Memory = seed.Memory },
             new ArticleStatusChangedFilter());
 
-        Console.WriteLine($"FlyBird={result.FlyBird}, changes={result.Result?.TotalCount ?? 0}");
+        Console.WriteLine($"FlyBird={result.FlyBird}, changes={result.Result?.Count ?? 0}");
         Assert.IsTrue(result.FlyBird, "A differing remembered state must be reported as a change.");
         Assert.IsNotNull(result.Result);
-        Assert.IsTrue(result.Result!.Articles.Any(a => a.ArticleId == first.Key));
+        Assert.IsTrue(result.Result!.Any(a => a.ArticleId == first.Key));
     }
 
     [TestMethod]
@@ -100,9 +100,9 @@ public class PollingEventTests : TestBase
         var result = await ArticleEvents.OnArticlesCreatedOrUpdated(
             WithMemory(since.ToLocalTime()), new ArticleCreatedOrUpdatedFilter());
 
-        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.TotalCount ?? 0}");
+        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.Count ?? 0}");
         Assert.IsTrue(result.FlyBird, "A local-kind memory timestamp must not push the polling window forward.");
-        Assert.IsTrue(result.Result!.Items.Any(i => i.ContentId == created.ArticleId),
+        Assert.IsTrue(result.Result!.Any(i => i.ContentId == created.ArticleId),
             "The article created moments ago has to be reported.");
     }
 
@@ -116,14 +116,14 @@ public class PollingEventTests : TestBase
         var sourcesOnly = await ArticleEvents.OnArticlesCreatedOrUpdated(
             WithMemory(since), new ArticleCreatedOrUpdatedFilter { IgnoreTranslations = true });
 
-        var allCount = all.Result?.TotalCount ?? 0;
-        var sourceCount = sourcesOnly.Result?.TotalCount ?? 0;
+        var allCount = all.Result?.Count ?? 0;
+        var sourceCount = sourcesOnly.Result?.Count ?? 0;
         Console.WriteLine($"all={allCount} sourcesOnly={sourceCount}");
 
         Assert.IsTrue(sourceCount > 0);
         Assert.IsTrue(sourceCount < allCount,
             "Translations created by 'Upload article' must be excluded, otherwise a translation flow triggers on its own output.");
-        Assert.IsTrue(sourcesOnly.Result!.Items.All(i => i.Language == "en"),
+        Assert.IsTrue(sourcesOnly.Result!.All(i => i.Language == "en"),
             "Only the English source articles should remain on this instance.");
     }
 
@@ -143,12 +143,12 @@ public class PollingEventTests : TestBase
         var since = DateTime.UtcNow.AddDays(-3650);
         var result = await IncidentEvents.OnNewIncidents(WithMemory(since));
 
-        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.TotalCount ?? 0}");
+        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.Count ?? 0}");
         Assert.IsNotNull(result.Memory?.LastPollingTime);
         if (result.FlyBird)
         {
             Assert.IsNotNull(result.Result);
-            Assert.IsTrue(result.Result!.Incidents.Count > 0);
+            Assert.IsTrue(result.Result!.Count > 0);
         }
     }
 
@@ -168,14 +168,14 @@ public class PollingEventTests : TestBase
         var since = DateTime.UtcNow.AddDays(-3650);
         var result = await IncidentEvents.OnNewIncidentComment(WithMemory(since));
 
-        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.TotalCount ?? 0}");
+        Console.WriteLine($"FlyBird={result.FlyBird}, count={result.Result?.Count ?? 0}");
         Assert.IsNotNull(result.Memory?.LastPollingTime);
         if (result.FlyBird)
         {
             Assert.IsNotNull(result.Result);
-            foreach (var c in result.Result!.Comments.Take(5))
+            foreach (var c in result.Result!.Take(5))
                 Console.WriteLine($"{c.CreatedAt} incident={c.IncidentId} by={c.CreatedBy}: {c.Value}");
-            Assert.IsTrue(result.Result.Comments.All(c => !string.IsNullOrWhiteSpace(c.IncidentId)));
+            Assert.IsTrue(result.Result.All(c => !string.IsNullOrWhiteSpace(c.IncidentId)));
         }
     }
 }

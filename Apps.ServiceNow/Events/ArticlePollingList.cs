@@ -5,6 +5,7 @@ using Apps.ServiceNow.Models.Requests;
 using Apps.ServiceNow.Models.Responses;
 using Apps.ServiceNow.Utils;
 using Blackbird.Applications.SDK.Blueprints;
+using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Polling;
 
@@ -17,15 +18,15 @@ public class ArticlePollingList(InvocationContext invocationContext) : Invocable
 
     private const string StatusFields = "sys_id,number,short_description,workflow_state,language,kb_knowledge_base,sys_updated_on";
 
-    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdatedMultiple)]
-    [PollingEvent("On articles created or updated",
-        Description = "Triggered on an interval and outputs the knowledge articles created or updated.")]
-    public async Task<PollingEventResponse<PollingMemory, ArticlesEventResponse>> OnArticlesCreatedOrUpdated(
+    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdated)]
+    [PollingEvent("On article created or updated",
+        Description = "Triggered on an interval for knowledge articles created or updated since the previous poll. Each article starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<PollingMemory, List<ArticleEventItem>>> OnArticlesCreatedOrUpdated(
         PollingEventRequest<PollingMemory> request,
         [PollingEventParameter] ArticleCreatedOrUpdatedFilter filter)
     {
         if (request.Memory?.LastPollingTime is null)
-            return PollingBaseline.Create<ArticlesEventResponse>();
+            return PollingBaseline.Create<List<ArticleEventItem>>();
 
         var since = ServiceNowDate.ToUtc(request.Memory.LastPollingTime.Value);
 
@@ -63,19 +64,17 @@ public class ArticlePollingList(InvocationContext invocationContext) : Invocable
             .Select(dto => new ArticleEventItem(dto, ClassifyEventType(dto, since)))
             .ToList();
 
-        return new PollingEventResponse<PollingMemory, ArticlesEventResponse>
+        return new PollingEventResponse<PollingMemory, List<ArticleEventItem>>
         {
             FlyBird = items.Count > 0,
             Memory = new PollingMemory { LastPollingTime = DateTime.UtcNow },
-            Result = items.Count > 0
-                ? new ArticlesEventResponse { Items = items, TotalCount = items.Count }
-                : null
+            Result = items.Count > 0 ? items : null
         };
     }
 
-    [PollingEvent("On articles status changed",
-        Description = "Triggered on an interval and outputs knowledge articles whose workflow state (draft, review, published, retired) changed since the previous poll.")]
-    public async Task<PollingEventResponse<ArticleStatePollingMemory, ArticleStatusChangedEventResponse>> OnArticleStatusChanged(
+    [PollingEvent("On article status changed",
+        Description = "Triggered on an interval for knowledge articles whose workflow state (draft, review, published, retired) changed since the previous poll. Each article starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<ArticleStatePollingMemory, List<ArticleStatusChangeItem>>> OnArticleStatusChanged(
         PollingEventRequest<ArticleStatePollingMemory> request,
         [PollingEventParameter] ArticleStatusChangedFilter filter)
     {
@@ -91,7 +90,7 @@ public class ArticlePollingList(InvocationContext invocationContext) : Invocable
         var currentStates = snapshot.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.WorkflowState ?? string.Empty);
 
         if (request.Memory?.LastPollingTime is null)
-            return new PollingEventResponse<ArticleStatePollingMemory, ArticleStatusChangedEventResponse>
+            return new PollingEventResponse<ArticleStatePollingMemory, List<ArticleStatusChangeItem>>
             {
                 FlyBird = false,
                 Memory = new ArticleStatePollingMemory { LastPollingTime = DateTime.UtcNow, ArticleStates = currentStates },
@@ -117,13 +116,11 @@ public class ArticlePollingList(InvocationContext invocationContext) : Invocable
             changes.Add(new ArticleStatusChangeItem(dto, previous));
         }
 
-        return new PollingEventResponse<ArticleStatePollingMemory, ArticleStatusChangedEventResponse>
+        return new PollingEventResponse<ArticleStatePollingMemory, List<ArticleStatusChangeItem>>
         {
             FlyBird = changes.Count > 0,
             Memory = new ArticleStatePollingMemory { LastPollingTime = DateTime.UtcNow, ArticleStates = currentStates },
-            Result = changes.Count > 0
-                ? new ArticleStatusChangedEventResponse { Articles = changes, TotalCount = changes.Count }
-                : null
+            Result = changes.Count > 0 ? changes : null
         };
     }
 
