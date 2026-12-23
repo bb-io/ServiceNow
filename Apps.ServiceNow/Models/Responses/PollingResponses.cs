@@ -1,6 +1,5 @@
 using Apps.ServiceNow.Models.Dtos;
 using Apps.ServiceNow.Utils;
-using Blackbird.Applications.SDK.Blueprints.Interfaces.CMS;
 using Blackbird.Applications.Sdk.Common;
 
 namespace Apps.ServiceNow.Models.Responses;
@@ -16,12 +15,6 @@ public class ArticleEventItem : ArticleMetadataResponse
 
     [Display("Event type", Description = "Either created or updated.")]
     public string EventType { get; set; } = string.Empty;
-}
-
-public class ArticlesEventResponse : IMultiDownloadableContentOutput<ArticleEventItem>
-{
-    [Display("Articles")] public List<ArticleEventItem> Items { get; set; } = new();
-    [Display("Total count", Description = "The number of articles in this event.")] public int TotalCount { get; set; }
 }
 
 public class ArticleStatusChangeItem
@@ -50,18 +43,6 @@ public class ArticleStatusChangeItem
     [Display("Updated at")] public DateTime? UpdatedAt { get; set; }
 }
 
-public class ArticleStatusChangedEventResponse
-{
-    [Display("Articles")] public List<ArticleStatusChangeItem> Articles { get; set; } = new();
-    [Display("Total count", Description = "The number of articles whose status changed.")] public int TotalCount { get; set; }
-}
-
-public class IncidentsEventResponse
-{
-    [Display("Incidents")] public List<IncidentResponse> Incidents { get; set; } = new();
-    [Display("Total count", Description = "The number of new incidents in this event.")] public int TotalCount { get; set; }
-}
-
 public class IncidentCommentEventItem
 {
     public IncidentCommentEventItem() { }
@@ -80,10 +61,4 @@ public class IncidentCommentEventItem
     [Display("Comment", Description = "The text of the comment.")] public string Value { get; set; } = string.Empty;
     [Display("Created by", Description = "The username of the comment author.")] public string CreatedBy { get; set; } = string.Empty;
     [Display("Created at")] public DateTime? CreatedAt { get; set; }
-}
-
-public class IncidentCommentsEventResponse
-{
-    [Display("Comments")] public List<IncidentCommentEventItem> Comments { get; set; } = new();
-    [Display("Total count", Description = "The number of new comments in this event.")] public int TotalCount { get; set; }
 }
